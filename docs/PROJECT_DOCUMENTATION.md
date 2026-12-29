@@ -30,14 +30,14 @@ graph TD
 ## 2. Machine Learning Model & Calibration
 
 ### 2.1 XGBoost Classifier (`xgboost_default_model.json`)
-The platform runs a trained **XGBoost Classifier** model that scores applicants based on 53 processed columns. Key features include:
+The platform runs a trained **XGBoost Classifier** model that scores applicants based on 32 features. Key features include:
 - `EXT_SOURCE_1`, `EXT_SOURCE_2`, `EXT_SOURCE_3` (External credit bureau scores)
 - `DAYS_BIRTH` (Applicant age in days, negative value)
 - `DAYS_EMPLOYED` (Tenure of employment, negative value)
 - `AMT_CREDIT`, `AMT_INCOME_TOTAL`, `AMT_ANNUITY` (Loan size, income, and payment annuity)
 
 ### 2.2 Probability Calibration
-Because the XGBoost model was trained on a 50/50 downsampled dataset (where default cases were artificially overrepresented) and the real-world baseline prior is roughly **8%**, the raw probabilities are calibrated in `app.py` using a log-odds correction formula:
+Because the XGBoost model was trained with class weights (`scale_pos_weight`), which treat defaults as if they were about half of the data, and the real-world baseline prior is roughly **8%**, the raw probabilities are calibrated in `app.py` using a log-odds correction formula:
 
 $$P_{\text{calibrated}} = \frac{P_{\text{raw}} \cdot \frac{P_{\text{true}}}{P_{\text{train}}}}{P_{\text{raw}} \cdot \frac{P_{\text{true}}}{P_{\text{train}}} + (1 - P_{\text{raw}}) \cdot \frac{1 - P_{\text{true}}}{1 - P_{\text{train}}}}$$
 
@@ -45,7 +45,7 @@ Where:
 - $P_{\text{true}} = 0.08$ (Real-world prior default rate)
 - $P_{\text{train}} = 0.50$ (Balanced training sample default rate)
 
-This calibration recalibrates the portfolio default rate down to a highly realistic **4.29%** (with average customer default probability at **1.72%**), ensuring that risk classifications align with industry standards.
+This brings the average predicted probability back towards the real default rate.
 
 ---
 
@@ -178,14 +178,14 @@ The frontend sends user messages along with the browser's cached session stats. 
 
 ## 7. Verification & Testing Suite
 
-A suite of test scripts in `scratch/` validates the backend:
+The scripts in `tests/` call a server running on `http://127.0.0.1:8000`:
 
-- **`test_validation.py`**: Assures the data quality engine in `utils/validation.py` flags duplicate customer IDs and non-numeric fields correctly.
-- **`test_db_analytics.py`**: Validates the PostgreSQL connection, data replacement, and database averages.
-- **`test_endpoints.py`**: Assures core FastAPI routes (`/`, `/api/config`, `/api/stats`) respond with HTTP 200.
-- **`test_load_sample_api.py`**: Verifies that calling `/api/load-sample` generates mappings, processes them, and returns calibrated default rate statistics.
-- **`test_simulator_api.py`**: Validates the What-If Simulator `/api/simulate` endpoint for both `portfolio` and `train` dataset configurations.
-- **`test_extreme_simulator.py`**: Verifies that simulating extreme debt leverage ($1,000,000 credit, $10,000 income) yields the expected 90%+ default probability.
+- **`test_endpoints.py`**: the main pages and API routes respond.
+- **`test_load_sample_api.py`**: a sample dataset is loaded, mapped and scored.
+- **`test_simulator_api.py`**: the what-if simulator works for both sample datasets.
+- **`test_extreme_simulator.py`**: a very high loan on a low income gives a high default risk.
+- **`test_chat_api.py`**: the chat assistant replies.
+- **`test_upload_api.py`** and **`test_excel_upload.py`**: CSV and Excel uploads. These need `application_train.csv` or `application_test.csv` from Kaggle.
 
 ---
 

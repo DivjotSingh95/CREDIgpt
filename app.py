@@ -94,7 +94,7 @@ def run_predictions(df: pd.DataFrame, model: xgb.XGBClassifier) -> dict:
     proba = model.predict_proba(X)[:, 1]
     
     # Calibrate probability based on class imbalance correction:
-    # XGBoost was trained on 50/50 downsampled data, true prior is ~8%.
+    # XGBoost was trained with class weights (about 50/50), true prior is ~8%.
     p_true = 0.08
     p_train = 0.5
     proba_cal = (proba * p_true / p_train) / (proba * p_true / p_train + (1 - proba) * (1 - p_true) / (1 - p_train))

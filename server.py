@@ -89,7 +89,8 @@ def read_root():
 
 @app.get("/api/config")
 def get_config():
-    return {"gemini_api_key": get_api_key()}
+    # Never send the key itself to the browser, only whether AI chat is available
+    return {"ai_enabled": bool(get_api_key())}
 
 @app.get("/api/stats")
 def get_stats():

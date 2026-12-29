@@ -10,7 +10,8 @@ utils/
 pages/
 .streamlit/
 model_report.txt
-WORK_DONE_SO_FAR.md
+docs/
+tests/
 README.md
 
 # Ignore datasets (for safety)
